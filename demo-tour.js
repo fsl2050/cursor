@@ -6,16 +6,25 @@
   const params = new URLSearchParams(location.search);
   if (!params.has("demo")) return;
 
+  function clearDemoStorage() {
+    [
+      "roommate-arbiter-v5",
+      "roommate-arbiter-checkin",
+      "roommate-arbiter-v4",
+      "roommate-arbiter-v3",
+      "roommate-arbiter-v2",
+      "roommate-arbiter-v1",
+    ].forEach((k) => localStorage.removeItem(k));
+  }
+
   if (!params.has("reset")) {
-    localStorage.removeItem("roommate-arbiter-v5");
-    localStorage.removeItem("roommate-arbiter-checkin");
-    localStorage.removeItem("roommate-arbiter-v4");
-    localStorage.removeItem("roommate-arbiter-v3");
+    clearDemoStorage();
     params.set("reset", "1");
     location.replace(`${location.pathname}?${params}`);
     return;
   }
 
+  clearDemoStorage();
   document.title = "RA-DEMO-REC-ONLY";
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -75,6 +84,9 @@
   async function runTour() {
     for (let i = 0; i < 80 && !window.RA; i++) await wait(50);
     if (!window.RA) return;
+
+    window.RA.resetDemoState?.();
+    await wait(400);
 
     badge();
     window.scrollTo({ top: 0, behavior: "smooth" });

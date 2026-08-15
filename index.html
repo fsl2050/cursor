@@ -380,8 +380,18 @@
 
   <button type="button" id="chat-toggle" class="chat-fab" aria-label="Open CraveBot">Chat</button>
 
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.has("demo") && p.has("reset")) {
+        ["roommate-arbiter-v5", "roommate-arbiter-checkin", "roommate-arbiter-v4", "roommate-arbiter-v3", "roommate-arbiter-v2", "roommate-arbiter-v1"].forEach(function (k) {
+          localStorage.removeItem(k);
+        });
+      }
+    })();
+  </script>
   <script src="guardrails.js?v=8"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=15"></script>
   <script src="delivery.js?v=7"></script>
   <script src="demo-tour.js?v=2"></script>
 </body>

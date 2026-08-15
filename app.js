@@ -120,7 +120,9 @@ function uid() {
 }
 
 function formatMoney(n) {
-  return `$${n.toFixed(2)}`;
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "$0.00";
+  return `$${v.toFixed(2)}`;
 }
 
 function getRoommate(id) {
@@ -132,8 +134,9 @@ function normalizeHandle(provider, value) {
 }
 
 function buildPaymentUrl(provider, handle, amount, note) {
-  if (!isSafeAmount(amount)) return null;
-  const amt = amount.toFixed(2);
+  const amtNum = Number(amount);
+  if (!isSafeAmount(amtNum)) return null;
+  const amt = amtNum.toFixed(2);
   const memo = encodeURIComponent(sanitizeText(note || "Roommate Arbiter settlement", 80));
   const h = normalizeHandle(provider, handle);
   if (!h || !isValidPaymentHandle(provider, h)) return null;
@@ -339,26 +342,31 @@ function computeBalances() {
   const balances = Object.fromEntries(state.roommates.map((r) => [r.id, 0]));
 
   for (const expense of state.expenses) {
+    const amount = Number(expense.amount);
+    if (!isSafeAmount(amount) || !getRoommate(expense.payerId)) continue;
+
     const linkedMeals = state.meals.filter((m) => m.expenseId === expense.id);
     if (expense.splitAmongIds?.length) {
-      const share = expense.amount / expense.splitAmongIds.length;
-      for (const id of expense.splitAmongIds) {
-        if (balances[id] !== undefined) balances[id] -= share;
+      const splitIds = expense.splitAmongIds.filter((id) => balances[id] !== undefined);
+      if (!splitIds.length) continue;
+      const share = amount / splitIds.length;
+      for (const id of splitIds) {
+        balances[id] -= share;
       }
-      balances[expense.payerId] += expense.amount;
+      balances[expense.payerId] += amount;
     } else if (linkedMeals.length === 0) {
-      const share = expense.amount / state.roommates.length;
+      const share = amount / state.roommates.length;
       for (const r of state.roommates) {
         balances[r.id] -= share;
       }
-      balances[expense.payerId] += expense.amount;
+      balances[expense.payerId] += amount;
     } else {
       const totalWeight = linkedMeals.reduce((s, m) => s + parseFloat(m.share), 0) || 1;
       for (const meal of linkedMeals) {
-        const portion = expense.amount * (parseFloat(meal.share) / totalWeight);
-        balances[meal.eaterId] -= portion;
+        const portion = amount * (parseFloat(meal.share) / totalWeight);
+        if (balances[meal.eaterId] !== undefined) balances[meal.eaterId] -= portion;
       }
-      balances[expense.payerId] += expense.amount;
+      balances[expense.payerId] += amount;
     }
   }
 
@@ -439,7 +447,9 @@ function demoVerdict() {
   }
   for (const e of state.expenses) {
     const payer = state.roommates.find((r) => r.id === e.payerId);
-    if (Math.random() > 0.6) callouts.push(pick(CALLOUTS)(payer?.name, e.amount));
+    if (Math.random() > 0.6 && isSafeAmount(Number(e.amount))) {
+      callouts.push(pick(CALLOUTS)(payer?.name, Number(e.amount)));
+    }
   }
   for (const [id, count] of Object.entries(nameCounts)) {
     if (count >= 2) {
@@ -497,6 +507,10 @@ async function grokVerdict() {
   }
 
   const data = await res.json();
+  if (!data?.verdict || typeof data.verdict !== "string") {
+    throw new Error("Grok response missing verdict field");
+  }
+
   const balances = computeBalances();
   const settlements = balancesToSettlements(balances);
 
@@ -517,13 +531,15 @@ function showVerdict(result) {
     result.settlements.length === 0
       ? "<p class='entry-meta'>Everyone's square. Either you're all saints or someone's lying. 🕊️</p>"
       : `<h3>💸 Who Pays Who</h3>${result.settlements
+          .filter((s) => s.from && s.to && isSafeAmount(Number(s.amount)))
           .map((s) => {
+            const amt = Number(s.amount);
             const fromR = getRoommate(s.from);
             const toR = getRoommate(s.to);
             const from = fromR?.name ?? "?";
             const to = toR?.name ?? "?";
             const isYourDebt = checkedInId && s.from === checkedInId;
-            const payBtn = renderPayButton(toR, s.amount, `Arbiter: ${from} owes ${to}`);
+            const payBtn = renderPayButton(toR, amt, `Arbiter: ${from} owes ${to}`);
             return `
               <div class="split-row ${isYourDebt ? "your-debt" : ""}">
                 <div class="split-info">
@@ -531,7 +547,7 @@ function showVerdict(result) {
                   ${isYourDebt ? '<span class="debt-tag">👈 your L</span>' : ""}
                 </div>
                 <div class="split-actions">
-                  <span class="amount">${formatMoney(s.amount)}</span>
+                  <span class="amount">${formatMoney(amt)}</span>
                   ${payBtn}
                 </div>
               </div>`;
@@ -555,21 +571,23 @@ function showVerdict(result) {
 
 function renderPayButton(creditor, amount, note) {
   if (!creditor) return "";
+  const amt = Number(amount);
+  if (!isSafeAmount(amt)) return "";
   const method = getBestPaymentMethod(creditor);
   if (!method) {
     return `<span class="pay-missing" title="Creditor has no payment link">ghost mode 👻</span>`;
   }
 
   if (method.provider === "zelle") {
-    return `<button type="button" class="btn btn-pay btn-zelle" data-copy-zelle="${escapeHtml(method.handle)}" data-amount="${amount}">
-      Copy Zelle · ${formatMoney(amount)}
+    return `<button type="button" class="btn btn-pay btn-zelle" data-copy-zelle="${escapeHtml(method.handle)}" data-amount="${amt}">
+      Copy Zelle · ${formatMoney(amt)}
     </button>`;
   }
 
-  const url = buildPaymentUrl(method.provider, method.handle, amount, note);
+  const url = buildPaymentUrl(method.provider, method.handle, amt, note);
   if (!url) return "";
   return `<a class="btn btn-pay" href="${url}" target="_blank" rel="noopener noreferrer">
-    Pay via ${method.label} · ${formatMoney(amount)}
+    Pay via ${method.label} · ${formatMoney(amt)}
   </a>`;
 }
 
@@ -594,15 +612,17 @@ function renderPaymentsPanel(settlements) {
     <h3>🫵 ${escapeHtml(you?.name ?? "You")} — cough it up</h3>
     <p class="entry-meta">One tap. Pre-filled amount. Minimal dignity required.</p>
     ${yours
+      .filter((s) => s.from && s.to && isSafeAmount(Number(s.amount)))
       .map((s) => {
+        const amt = Number(s.amount);
         const toR = getRoommate(s.to);
         return `
           <div class="pay-card">
             <div>
               <strong>Pay ${escapeHtml(toR?.name ?? "?")}</strong>
-              <div class="entry-meta">${formatMoney(s.amount)} per the ruling</div>
+              <div class="entry-meta">${formatMoney(amt)} per the ruling</div>
             </div>
-            ${renderPayButton(toR, s.amount, `Roommate Arbiter: ${you?.name} owes ${toR?.name}`)}
+            ${renderPayButton(toR, amt, `Roommate Arbiter: ${you?.name} owes ${toR?.name}`)}
           </div>`;
       })
       .join("")}`;
@@ -884,8 +904,12 @@ els.judgeBtn.addEventListener("click", async () => {
         result = await grokVerdict();
       } catch (err) {
         setStatus(`Live Grok failed (${err.message}). Falling back to demo roast...`, true);
-        result = demoVerdict();
-        result.judge = "Demo fallback (Grok unavailable)";
+        try {
+          result = demoVerdict();
+          result.judge = "Demo fallback (Grok unavailable)";
+        } catch (demoErr) {
+          throw new Error(`${err.message} (demo fallback also failed: ${demoErr.message})`);
+        }
       }
     } else {
       result = demoVerdict();
@@ -900,6 +924,19 @@ els.judgeBtn.addEventListener("click", async () => {
   }
 });
 
+function resetDemoState() {
+  Object.assign(state, emptyState());
+  checkedInId = "";
+  localStorage.removeItem(CHECKIN_KEY);
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem("roommate-arbiter-v4");
+  localStorage.removeItem("roommate-arbiter-v3");
+  localStorage.removeItem("roommate-arbiter-v2");
+  localStorage.removeItem("roommate-arbiter-v1");
+  saveState();
+  renderAll();
+}
+
 window.RA = {
   state,
   saveState,
@@ -913,6 +950,7 @@ window.RA = {
   addRoommate,
   renderPayButton,
   setStatus,
+  resetDemoState,
 };
 
 /** CraveBot sidebar — wired here so Add + presence work in one bundle */
