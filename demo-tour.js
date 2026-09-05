@@ -129,6 +129,10 @@
     await wait(2500);
 
     scrollTo("#food-chat-sidebar");
+    document.getElementById("food-chat-sidebar")?.classList.add("open");
+    document.body.classList.add("chat-open");
+    const backdrop = document.getElementById("chat-backdrop");
+    if (backdrop) backdrop.hidden = false;
     await wait(1200);
 
     RA.setCheckedInId(alexId);

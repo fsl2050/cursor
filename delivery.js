@@ -115,9 +115,11 @@
     if (!els.deliveryCart) return;
     const inCart = openItems.filter((m) => cartIds.includes(m.id));
     if (inCart.length === 0) {
+      els.deliveryCart.classList.add("is-empty");
       els.deliveryCart.innerHTML = `<p class="entry-meta cart-empty">Add missing items to the cart, then launch DoorDash or Uber Eats.</p>`;
       return;
     }
+    els.deliveryCart.classList.remove("is-empty");
     const totalEst = inCart.reduce((s, m) => s + m.estCost * m.qty, 0);
     const query = inCart.map((m) => m.item).join(" ");
     const dd = buildDeliveryUrl("doordash", query);
