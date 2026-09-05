@@ -734,8 +734,8 @@ function setCheckedInId(id) {
   if (checkedInId) localStorage.setItem(CHECKIN_KEY, checkedInId);
   else localStorage.removeItem(CHECKIN_KEY);
   if (els.checkinSelect) els.checkinSelect.value = checkedInId;
-  renderRoommates();
-  renderGripes();
+  // Keep CraveBot identity / presence labels in sync with header check-in
+  triggerRenderAll();
 }
 
 function addRoommate(name) {
@@ -1099,6 +1099,7 @@ updateGrokConsentVisibility();
     toggle: document.getElementById("chat-toggle"),
     headerOpen: document.getElementById("chat-open-header"),
     closeBtn: document.getElementById("chat-close"),
+    backdrop: document.getElementById("chat-backdrop"),
     chatIdentity: document.getElementById("chat-identity"),
     chatAddForm: document.getElementById("chat-add-roommate"),
     chatRoommateName: document.getElementById("chat-roommate-name"),
@@ -1135,14 +1136,21 @@ updateGrokConsentVisibility();
     return MOODS.find((m) => m.id === id);
   }
 
-  function buildDeliveryUrl(platform, query) {
-    if (RA.buildDeliveryUrl) return RA.buildDeliveryUrl(platform, query);
+  function buildDeliveryUrlLocal(platform, query) {
     const q = encodeURIComponent(sanitizeText(query, 80));
     let url;
     if (platform === "doordash") url = `https://www.doordash.com/convenience/search?query=${q}`;
     else if (platform === "ubereats") url = `https://www.ubereats.com/search?q=${q}`;
     else return null;
     return isAllowedDeliveryUrl(url) ? url : null;
+  }
+
+  function buildDeliveryUrl(platform, query) {
+    // Prefer delivery.js export when present; never recurse into ourselves.
+    if (typeof RA.buildDeliveryUrl === "function" && RA.buildDeliveryUrl !== buildDeliveryUrl) {
+      return RA.buildDeliveryUrl(platform, query);
+    }
+    return buildDeliveryUrlLocal(platform, query);
   }
 
   function isQuorum() {
@@ -1514,9 +1522,16 @@ updateGrokConsentVisibility();
     const ue = buildDeliveryUrl("ubereats", picked.name);
 
     const opts = RA.state.roommates.map((r) => `<option value="${r.id}">${RA.escapeHtml(r.name)}</option>`).join("");
+    const prevPayer = els.orderPayer?.value;
     if (els.orderPayer) els.orderPayer.innerHTML = opts;
     const you = RA.getCheckedInId();
-    if (you && els.orderPayer) els.orderPayer.value = you;
+    if (els.orderPayer) {
+      if (prevPayer && [...els.orderPayer.options].some((o) => o.value === prevPayer)) {
+        els.orderPayer.value = prevPayer;
+      } else if (you) {
+        els.orderPayer.value = you;
+      }
+    }
     if (els.orderPlatform) els.orderPlatform.value = platform;
 
     const launchEl = els.orderPanel.querySelector(".order-launch-btns");
@@ -1622,16 +1637,38 @@ updateGrokConsentVisibility();
 
     // Add roommate + identity select wired in app.js (works even if this file 404s)
 
-    function openChat() {
-      els.sidebar?.classList.add("open");
-      els.sidebar?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      window.setTimeout(() => els.chatInput?.focus(), 200);
+    function setChatOpen(open) {
+      els.sidebar?.classList.toggle("open", open);
+      document.body.classList.toggle("chat-open", open);
+      if (els.backdrop) {
+        els.backdrop.hidden = !open;
+        els.backdrop.setAttribute("aria-hidden", open ? "false" : "true");
+      }
+      if (els.toggle) {
+        els.toggle.setAttribute("aria-label", open ? "Close CraveBot" : "Open CraveBot");
+        els.toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      if (open) window.setTimeout(() => els.chatInput?.focus(), 200);
     }
 
-    els.toggle?.addEventListener("click", openChat);
+    function openChat() {
+      setChatOpen(true);
+    }
+
+    function closeChat() {
+      setChatOpen(false);
+    }
+
+    function toggleChat() {
+      setChatOpen(!els.sidebar?.classList.contains("open"));
+    }
+
+    els.toggle?.addEventListener("click", toggleChat);
     els.headerOpen?.addEventListener("click", openChat);
-    els.closeBtn?.addEventListener("click", () => {
-      els.sidebar?.classList.remove("open");
+    els.closeBtn?.addEventListener("click", closeChat);
+    els.backdrop?.addEventListener("click", closeChat);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && els.sidebar?.classList.contains("open")) closeChat();
     });
 
     els.presenceList?.addEventListener("click", (e) => {
@@ -1787,7 +1824,8 @@ updateGrokConsentVisibility();
       renderChat();
     };
 
-    RA.buildDeliveryUrl = buildDeliveryUrl;
+    // Keep a non-recursive export for other modules if they need deep links.
+    RA.buildDeliveryUrl = buildDeliveryUrlLocal;
   }
 
   if (document.readyState === "loading") {

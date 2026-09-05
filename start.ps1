@@ -25,6 +25,7 @@ $StaticFiles = @{
   "/guardrails.js" = "guardrails.js"
   "/delivery.js"   = "delivery.js"
   "/food-chat.js"  = "food-chat.js"
+  "/demo-tour.js"  = "demo-tour.js"
   "/styles.css"    = "styles.css"
 }
 

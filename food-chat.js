@@ -98,14 +98,20 @@
     return MOODS.find((m) => m.id === id);
   }
 
-  function buildDeliveryUrl(platform, query) {
-    if (RA.buildDeliveryUrl) return RA.buildDeliveryUrl(platform, query);
+  function buildDeliveryUrlLocal(platform, query) {
     const q = encodeURIComponent(sanitizeText(query, 80));
     let url;
     if (platform === "doordash") url = `https://www.doordash.com/convenience/search?query=${q}`;
     else if (platform === "ubereats") url = `https://www.ubereats.com/search?q=${q}`;
     else return null;
     return isAllowedDeliveryUrl(url) ? url : null;
+  }
+
+  function buildDeliveryUrl(platform, query) {
+    if (typeof RA.buildDeliveryUrl === "function" && RA.buildDeliveryUrl !== buildDeliveryUrl) {
+      return RA.buildDeliveryUrl(platform, query);
+    }
+    return buildDeliveryUrlLocal(platform, query);
   }
 
   function isQuorum() {
@@ -750,7 +756,7 @@
       renderChat();
     };
 
-    RA.buildDeliveryUrl = buildDeliveryUrl;
+    RA.buildDeliveryUrl = buildDeliveryUrlLocal;
   }
 
   if (document.readyState === "loading") {
