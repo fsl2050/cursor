@@ -45,7 +45,6 @@ const STATIC_ALLOWLIST = new Set([
   "/guardrails.js",
   "/delivery.js",
   "/food-chat.js",
-  "/pdf-export.js",
   "/demo-tour.js",
   "/styles.css",
 ]);
