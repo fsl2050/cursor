@@ -22,7 +22,9 @@ const ROOT = __dirname;
 function loadEnv() {
   const envPath = path.join(ROOT, ".env");
   if (!fs.existsSync(envPath)) return;
-  for (const line of fs.readFileSync(envPath, "utf8").split("\n")) {
+  // Split on \r?\n: a .env saved on Windows has CRLF endings, and a trailing \r stops
+  // the pattern below from matching, so no settings (including XAI_API_KEY) were loaded.
+  for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
     const m = line.match(/^([^#=]+)=(.*)$/);
     if (m) process.env[m[1].trim()] = m[2].trim();
   }
@@ -36,6 +38,7 @@ const MIME = {
   ".js": "application/javascript",
   ".json": "application/json",
   ".ico": "image/x-icon",
+  ".svg": "image/svg+xml",
 };
 
 const STATIC_ALLOWLIST = new Set([
@@ -46,6 +49,8 @@ const STATIC_ALLOWLIST = new Set([
   "/delivery.js",
   "/food-chat.js",
   "/demo-tour.js",
+  "/reset.js",
+  "/favicon.svg",
   "/styles.css",
 ]);
 

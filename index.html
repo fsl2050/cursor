@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; img-src 'self'; base-uri 'self'; form-action 'self'" />
   <title>Roommate Arbiter ✦ Grok's Court</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
@@ -380,16 +381,7 @@
 
   <button type="button" id="chat-toggle" class="chat-fab" aria-label="Open CraveBot">Chat</button>
 
-  <script>
-    (function () {
-      var p = new URLSearchParams(location.search);
-      if (p.has("demo") && p.has("reset")) {
-        ["roommate-arbiter-v5", "roommate-arbiter-checkin", "roommate-arbiter-v4", "roommate-arbiter-v3", "roommate-arbiter-v2", "roommate-arbiter-v1"].forEach(function (k) {
-          localStorage.removeItem(k);
-        });
-      }
-    })();
-  </script>
+  <script src="reset.js?v=1"></script>
   <script src="guardrails.js?v=8"></script>
   <script src="app.js?v=15"></script>
   <script src="delivery.js?v=7"></script>

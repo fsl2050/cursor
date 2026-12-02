@@ -26,6 +26,8 @@ $StaticFiles = @{
   "/delivery.js"   = "delivery.js"
   "/food-chat.js"  = "food-chat.js"
   "/demo-tour.js"  = "demo-tour.js"
+  "/reset.js"      = "reset.js"
+  "/favicon.svg"   = "favicon.svg"
   "/styles.css"    = "styles.css"
 }
 
@@ -201,6 +203,7 @@ try {
           ".html" { "text/html" }
           ".css"  { "text/css" }
           ".js"   { "application/javascript" }
+          ".svg"  { "image/svg+xml" }
           default { "application/octet-stream" }
         }
         $content = [IO.File]::ReadAllText($filePath)
