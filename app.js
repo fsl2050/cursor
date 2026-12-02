@@ -424,10 +424,17 @@ const WITTY_CLOSERS = [
   "Gavel dropped. Venmo requests are officially in season.",
 ];
 
-const CALLOUTS = [
+// Callouts are grouped by what they talk about, so each template only ever gets the
+// arguments it expects (a random mix used to print "undefined" or "$NaN" in verdicts).
+const MEAL_CALLOUTS = [
   (name, item) => `${name} logged "${item}" — self-snitching is a bold legal strategy.`,
+  (name, item) => `${name} and the "${item}" incident have been entered into evidence.`,
+];
+const EXPENSE_CALLOUTS = [
   (name, amt) => `${name} fronted ${formatMoney(amt)}. Main character or control freak? Jury's out.`,
-  (name) => `${name} keeps showing up in the snacc log. Curious. Very curious.`,
+];
+const REPEAT_CALLOUT = (name) => `${name} keeps showing up in the snacc log. Curious. Very curious.`;
+const GENERIC_CALLOUTS = [
   () => `Someone bought stuff nobody admitted to eating. The classic roommate cold case.`,
   () => `The math is clean. The vibes are not. Not my jurisdiction.`,
 ];
@@ -443,26 +450,26 @@ function demoVerdict() {
   for (const m of state.meals) {
     nameCounts[m.eaterId] = (nameCounts[m.eaterId] || 0) + 1;
     const eater = state.roommates.find((r) => r.id === m.eaterId);
-    if (Math.random() > 0.5) callouts.push(pick(CALLOUTS)(eater?.name, m.item));
+    if (eater && Math.random() > 0.5) callouts.push(pick(MEAL_CALLOUTS)(eater.name, m.item));
   }
   for (const e of state.expenses) {
     const payer = state.roommates.find((r) => r.id === e.payerId);
-    if (Math.random() > 0.6 && isSafeAmount(Number(e.amount))) {
-      callouts.push(pick(CALLOUTS)(payer?.name, Number(e.amount)));
+    if (payer && Math.random() > 0.6 && isSafeAmount(Number(e.amount))) {
+      callouts.push(pick(EXPENSE_CALLOUTS)(payer.name, Number(e.amount)));
     }
   }
   for (const [id, count] of Object.entries(nameCounts)) {
-    if (count >= 2) {
-      const n = state.roommates.find((r) => r.id === id);
-      callouts.push(pick(CALLOUTS)(n?.name));
+    const n = state.roommates.find((r) => r.id === id);
+    if (count >= 2 && n) {
+      callouts.push(REPEAT_CALLOUT(n.name));
     }
   }
-  if (callouts.length === 0) callouts.push(pick(CALLOUTS)());
+  if (callouts.length === 0) callouts.push(pick(GENERIC_CALLOUTS)());
 
   if (state.gripes?.length) {
     const gripe = pick(state.gripes);
     const author = getRoommate(gripe.authorId);
-    callouts.push(`${author?.name} filed a grievance: "${gripe.text}" — noted for the record.`);
+    if (author) callouts.push(`${author?.name} filed a grievance: "${gripe.text}" — noted for the record.`);
   }
 
   const totalSpent = state.expenses.reduce((s, e) => s + e.amount, 0);
@@ -1065,6 +1072,12 @@ renderAll = function renderAllWithSidebar() {
   renderSidebar();
 };
 window.RA.renderAll = renderAll;
+// delivery.js and food-chat.js extend window.RA.renderAll with their own panels, but the
+// handlers in this file call the local renderAll. Route the local name through window.RA so
+// those panels (e.g. the Restock "Who noticed?" / "Who paid?" dropdowns) refresh too.
+renderAll = function renderAllViaRA() {
+  window.RA.renderAll();
+};
 
 wireSidebarAdd();
 renderSidebar();

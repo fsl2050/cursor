@@ -1068,7 +1068,7 @@ select:focus {
 }
 
 .culprit-field { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; min-width: 200px; }
-.field-label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.field-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
 .culprit-chips {
   display: flex;
@@ -1078,7 +1078,11 @@ select:focus {
 
 .culprit-chip {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
   gap: 0.35rem;
   font-size: 0.82rem;
   padding: 0.35rem 0.65rem;
@@ -1088,7 +1092,7 @@ select:focus {
   cursor: pointer;
 }
 
-.culprit-chip input { accent-color: var(--sky); }
+.culprit-chip input { accent-color: var(--sky); width: auto; margin: 0; padding: 0; }
 
 .btn-ghost {
   background: transparent;
@@ -1383,7 +1387,8 @@ select:focus {
   margin-bottom: 0.35rem;
 }
 
-.chat-section { margin-bottom: 0.25rem; }
+.chat-section { margin-bottom: 1rem; }
+.chat-steps { margin-bottom: 1rem; }
 
 .presence-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0; }
 
@@ -1850,3 +1855,8 @@ select:focus {
     flex: 1 1 100%;
   }
 }
+
+/* Anything the scripts hide with the .hidden class must actually disappear.
+   Only a few components had their own .hidden rule, so empty panels
+   (charge panel, sidebar group-order form, status lines) were left on screen. */
+.hidden { display: none !important; }
