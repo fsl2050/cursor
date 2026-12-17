@@ -1,5 +1,7 @@
 # Roommate Arbiter ⚖️
 
+> **New machine?** Step-by-step setup for people and AI agents: [SETUP.md](SETUP.md).
+
 **Splitwise meets Grok.** Roommates log what they spent and what they ate. The Arbiter — powered by Grok — delivers unbiased, witty judgments on who owes whom.
 
 Built for the Cursor hackathon, Aug 15 2026.
